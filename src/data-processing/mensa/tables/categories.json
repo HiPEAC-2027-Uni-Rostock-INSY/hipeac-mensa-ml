@@ -1,0 +1,49 @@
+{
+  "schema_version": "v1",
+  "description": "Row classification table.'drop' rules are provable non-consumption rows (checked first, on the raw name; rows with sold < 0 are additionally dropped in code). 'categories' are ordered: the first matching pattern wins. Unmatched rows default to 'other_food' (flagged for review). The leading '+' is NOT a filter. A raw unit revenue (revenue/sold) strictly above catering_unit_revenue_threshold_eur overrides the category to 'catering_event' (logged, revenue never emitted).",
+  "catering_unit_revenue_threshold_eur": 10.0,
+  "drop": [
+    {"pattern": "^\\+?LG\\b.*EURO\\s*$", "reason": "deposit/Pfand"},
+    {"pattern": "^\\+?Kartenaufladung", "reason": "card accounting"},
+    {"pattern": "^\\+?Kartenleihgebühr", "reason": "card accounting"},
+    {"pattern": "^\\+?Kartenabwertung", "reason": "card accounting"},
+    {"pattern": "^\\+?Aufladung InterCard", "reason": "card accounting"},
+    {"pattern": "^\\+?Belastung Terminal", "reason": "card accounting"},
+    {"pattern": "Rabatt", "reason": "discount"},
+    {"pattern": "Gutschein|Wertbon", "reason": "voucher"},
+    {"pattern": "^\\+?Abschlag", "reason": "voucher"},
+    {"pattern": "^\\+?Zähltaste", "reason": "tally button"},
+    {"pattern": "^\\+?TICKET", "reason": "event ticket"},
+    {"pattern": "Tragetasche|^\\+?Serviceverpackung|Becherpfand", "reason": "packaging"},
+    {"pattern": "^\\+?Auffüllbetrag", "reason": "cash rounding adjustment (provable non-consumption)"},
+    {"pattern": "^\\+?FreierTextRechnung", "reason": "free-text invoice (provable non-consumption)"}
+  ],
+  "categories": [
+    {
+      "category": "condiment",
+      "pattern": "^\\+?(Portions|Dressing)|^\\+?Käse Frischkäse"
+    },
+    {
+      "category": "fruit",
+      "pattern": "^\\+?(Äpfel|Apfel|Banane|Honigmelone)(\\s|$)"
+    },
+    {
+      "category": "lunch_component",
+      "pattern": "(?i)^\\+.*(?:gemüse|möhren|kohlr).*orangensaft",
+      "note": "vegetable dishes cooked in orange juice must not be caught by the beverage 'saft' rule"
+    },
+    {
+      "category": "cafe_bakery",
+      "pattern": "(?i)(\\bPott\\b|Espresso|Caff|Mocc|Cappuccino|Latte|\\bKaffee\\b|Tasse|Caf[eè]|Schoki|KUBleku|KUDon|KUMuff|KUTo|Br[öo]tchen|Br[öo]t\\.|Schrippe|Baguette|Brezel|Croissant|Franzbr[öo]tchen|Donut|Muffin|\\bTorte\\b|Blechkuchen|Marmorkuchen|Zitronenkuchen|Plunder|Schnecke|Vanillestange|Apfelstrudel|Burger|Shake|Panini|Focc|Quiche|Pitabrot|Hamb|D[öo]nerbrot|Bauernbr[öo]t|Mehrkornbr[öo]t|Bananenbrot|Mehrk\\b|Kraftm|Laugenbrezel|Mediterranean Brezel)|\\bKU\\b|^\\+?Bag"
+    },
+    {
+      "category": "snack_beverage",
+      "pattern": "(?i)(Fritz|Mio Mio|Lemon AID|Bionade|Glash[äa]ger|G[üu]strower|Mineralwasser|Apfelsaft|Orangensaft|Bananennektar|Nektar|Eistee|Fr[üu]chtetee|\\bTee\\b|Monster|Vita Cola|Prosecco|\\bWein\\b|\\bBier\\b|Radler|\\bMate\\b|Matcha|\\bMilch\\b|KUKKI|Kukki|^\\+?Shot|\\bSpritz\\b|Longdrink|Mahn|MiWa|Schorle|Saft|Langnese|Balisto|Bounty|Twix|Snickers|\\bMars\\b|Kit Kat|Knoppers|Duplo|Milky Way|\\bLion\\b|Mr\\. Tom|Nature Valley|JOKOLADE|Cookie|Wrigl|WriExProWhiKaug|HaferdBari|Relevo|Zuckerwaffeln|Wodka|Tequila|J[äa]germeister|Pfeffi|Ramazzotti|Kirschlik[öo]r|Mi0,5l)"
+    },
+    {
+      "category": "lunch_component",
+      "pattern": "(?:^\\+|(?i:Suppe|Frikadelle|Chili con|HIT |Linsen|Bowl|Pfannkuchen|Omelett|Eieromelette))"
+    }
+  ],
+  "default_category": "other_food"
+}

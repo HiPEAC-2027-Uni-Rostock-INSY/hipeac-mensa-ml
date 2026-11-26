@@ -1,0 +1,87 @@
+{
+  "schema_version": "v1",
+  "description": "Portion-size grammar values. Detection regexes live in mensa_csv_to_json_conv.py; this file holds the multiplier values and the explicit overrides. Every multiplier turns a raw POS portion into normalized (klein-equivalent) portions: sold_normalized = sold_raw * multiplier.",
+  "fixed_tokens": [
+    {
+      "token": "klein",
+      "multiplier": 1.0,
+      "note": "reference portion"
+    },
+    {
+      "token": "gross",
+      "multiplier": 2.0,
+      "note": "matches both spellings 'gross' and 'groß'; domain knowledge, cash-only price ratios corroborate 1.9-2.2x"
+    },
+    {
+      "token": "BIG",
+      "multiplier": 1.5,
+      "note": "big portion; domain knowledge because revenue excludes mensa-card payments and prices are therefore not verifiable"
+    }
+  ],
+  "pack_size": {
+    "multiplier": "N",
+    "note": "token (Nx) -> N individual pieces, e.g. '+Röstitaler (6x)'; stacks multiplicatively with BIG"
+  },
+  "egg_count": {
+    "multiplier": "N",
+    "note": "'Rühreier/Spiegeleier N' -> N; the dish becomes one component whose sold count is in egg units"
+  },
+  "weight": {
+    "multiplier": "value / default_weight",
+    "default_weight": "smallest weight observed for the same normalized base (dataset-wide, all four files)",
+    "note": "mass tokens (g/kg) and volume tokens (ml/l/cl) are treated as separate dimensions; at most one weight token per raw name is recognized"
+  },
+  "count": {
+    "multiplier": "value / default_count",
+    "default_count": "smallest count observed for the same normalized base (dataset-wide, all four files)",
+    "note": "two forms: a leading 'N <dish>' token (e.g. '4 Maultaschen mit geschmelzten Zwiebeln') and an embedded/parenthesised '<digit> Stück' / '(N Stück)' token (e.g. '1 Stück Beilage', '(8 Stück)'). A digit is required, so 'Marmorkuchen Stück 75g' and 'Wiener Würstchen Stück Imbiß' do not match; spelled-out numbers are not recognized"
+  },
+  "explicit_overrides": [
+    {
+      "base": "Seelachsfilet paniert",
+      "kind": "weight",
+      "dimension": "mass",
+      "value": 100,
+      "multiplier": 1.0,
+      "note": "reviewed override:100g/150g pair -> 1.5"
+    },
+    {
+      "base": "Seelachsfilet paniert",
+      "kind": "weight",
+      "dimension": "mass",
+      "value": 150,
+      "multiplier": 1.5,
+      "note": "reviewed override:100g/150g pair -> 1.5"
+    },
+    {
+      "base": "Gemüselasagne",
+      "kind": "weight",
+      "dimension": "mass",
+      "value": 300,
+      "multiplier": 1.0,
+      "note": "reviewed override:300g/330g pair -> 1.1"
+    },
+    {
+      "base": "Gemüselasagne",
+      "kind": "weight",
+      "dimension": "mass",
+      "value": 330,
+      "multiplier": 1.1,
+      "note": "reviewed override:300g/330g pair -> 1.1"
+    },
+    {
+      "base": "Maultaschen mit geschmelzten Zwiebeln",
+      "kind": "count",
+      "value": 4,
+      "multiplier": 1.0,
+      "note": "reviewed override:4/6 Maultaschen -> 1.5"
+    },
+    {
+      "base": "Maultaschen mit geschmelzten Zwiebeln",
+      "kind": "count",
+      "value": 6,
+      "multiplier": 1.5,
+      "note": "reviewed override:4/6 Maultaschen -> 1.5"
+    }
+  ]
+}

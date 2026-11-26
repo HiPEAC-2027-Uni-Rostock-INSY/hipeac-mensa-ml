@@ -1,0 +1,81 @@
+{
+  "schema_version": "v1",
+  "description": "Curated alias table. Maps POS label variants of the SAME physical dish to one canonical component. The table is human-curated and is the only merge authority besides exact equality after normalization; no similarity metric decides merges. 'variant' is matched against the normalized component string (leading '+', diet labels and portion tokens removed, whitespace/punctuation collapsed, abbreviations expanded); 'canonical' is emitted as-is after the same normalization.",
+  "aliases": [
+    {
+      "variant": "Reis/-Curry/-Chili",
+      "canonical": "Reis/Curryreis/Chilireis",
+      "note": "822 raw pairs"
+    },
+    {
+      "variant": "Tricolora-Gem.mischung",
+      "canonical": "Tricolora-Gemüsemischung",
+      "note": "189 raw pairs"
+    },
+    {
+      "variant": "Reis Gärtnerin Art",
+      "canonical": "Reis Gärtnerinnen Art",
+      "note": "36 raw pairs"
+    },
+    {
+      "variant": "Bratkartoffeln aus Garkartoffeln",
+      "canonical": "Bratkartoffeln",
+      "note": "typo label; 2025-06-13 fixture case"
+    },
+    {
+      "variant": "frisches Paprika-Zucchini-Gemüse (Ratatouille frisch)",
+      "canonical": "frisches Paprika-Zucchini-Gemüse (Ratatouillegemüse frisch)",
+      "note": "22 raw pairs"
+    },
+    {
+      "variant": "Kohlr.-Möhrengem.Sonnenbl.kernen Orangensaft",
+      "canonical": "Kohlrabi-Möhrengemüse mit Sonnenblumenkernen in Orangensaft",
+      "note": "3 raw pairs"
+    },
+    {
+      "variant": "Spargelstangen frisch / Spargel klassisch",
+      "canonical": "Spargelstangen frisch klassisch",
+      "note": "3 raw pairs"
+    },
+    {
+      "variant": "Spargel-Kart.salat m.Radieschen",
+      "canonical": "Spargel-Kartoffelsalat mit Radieschen",
+      "note": "1 raw pair"
+    },
+    {
+      "variant": "Scharfes Kürbis-Apfelgemüse mit frischem Korinader",
+      "canonical": "Scharfes Kürbis-Apfelgemüse mit frischem Koriander",
+      "note": "typo, 1 raw pair"
+    },
+    {
+      "variant": "z.M. Milchreis Eimer mit Kirschen",
+      "canonical": "z.M. Milchreis TP mit Kirschen",
+      "note": "1 raw pair; flagged for manual review"
+    },
+    {
+      "variant": "Grünkohl-Wirsing mit Sahnemeerettich",
+      "canonical": "Grünkohl-Wirsing mit Sahnemeerrettich",
+      "note": "typo of 'Sahnemeerrettich', 1 raw pair; an invisible-whitespace duplicate"
+    },
+    {
+      "variant": "grüne Erbsensuppe mit Möhren 800ml",
+      "canonical": "grüne Erbsensuppe mit Möhren klein",
+      "note": "mixed-unit pair (800ml vs klein), 1 raw pair; note the generic weight rule already unifies these after normalization"
+    },
+    {
+      "variant": "Bratkart.aus Garkart.",
+      "canonical": "Bratkartoffeln aus Garkartoffeln",
+      "note": "Abbreviated POS label of the same dish (147 rows, e.g. '+Bratkart.aus Garkart. BIG (vegan)'); the target then folds on to 'Bratkartoffeln' via the 'Bratkartoffeln aus Garkartoffeln' alias. Dedicated alias entry chosen over a generic Bratkart./Garkart. abbreviation rule so nothing else over-triggers."
+    },
+    {
+      "variant": "Kartoffeltaschen gefüllt mit Frischkäse Beilage",
+      "canonical": "Kartoffeltasche gefüllt mit Frischkäse Beilage",
+      "note": "Dedicated singular/plural fold for the raw pair '+Kart.tasche gefüllt mit Frischkäse 1 Stück Beilage (vegetarisch)' (34 rows) and '+Kart.taschen gefüllt mit Frischkäse 2 Stück Beilage (vegetarisch)' (18 rows). Matched against the post-portion base because the new '<digit> Stück' count token is stripped first, so the 2-count variant keeps its x2 multiplier."
+    },
+    {
+      "variant": "Spargel-Kart.-Salat m.Radieschen",
+      "canonical": "Spargel-Kartoffelsalat mit Radieschen",
+      "note": "'Kart.-Salat' punctuation form of the entry 'Spargel-Kart.salat m.Radieschen' (1 row, '+Spargel-Kart.-Salat m.Radieschen (vegan) BIG'). Dedicated alias entry (no generic punctuation rule) so nothing else over-triggers."
+    }
+  ]
+}
