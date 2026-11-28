@@ -26,87 +26,39 @@ difference isolates that one change. The pinned training config is **v2**
 
 Data-handling principles (one pipeline per source, immutable raw data,
 versioned [contracts](docs/schemas/), no bulk data in the repo) are in
-[`docs/architecture.md`](docs/architecture.md).
+[`docs/architecture.md`](docs/architecture.md), which also describes the
+components and data flow.
 
 ## Status
 
-Best row on record: **`12se`**, a 3-seed weighted ensemble of `iter12-status`
-with calibration (Form v2). Test MAE **13.61** on the 2026 test window
-(2026-01-05 … 2026-09-30; 21,468 rows, 771 components). For comparison: the
-best single model, `12s` (calibrated), is 13.73, and the week-ahead-legal naive
-baselines are 20.58 and 20.26. The gain of `12se` over `12s` is significant
-under a day-block bootstrap.
-
-- Served by default: the 7-seed ensemble `12e` (13.68) until the promotion of
-  `12se` is decided ([ADR 0003](docs/adr/0003-ensemble-serving-layer.md),
-  [ADR 0004](docs/adr/0004-rebaseline-on-iter12-status.md)).
-- Iteration 7 (menu context) is scored as an honest null. Iteration 6
-  (Südstadt campus occupancy) is implemented but not yet trained.
-
-Every row, with its base and verdict: [`docs/iteration-ladder.md`](docs/iteration-ladder.md).
-
-## Project structure
-
-```
-src/
-  data-processing/   # one fetcher + normalizer per source: lsf, studip, mensa, semesterstatus, weather
-  gradient-boosting/ # CatBoost ladder, calibration, ensemble (see src/gradient-boosting/README.md)
-data/                # raw, canonical, feature and model data (gitignored, not distributed)
-docs/                # architecture, schemas, ADRs, iteration ladder, GB guide
-```
+The pipeline produces calibrated, per-component portion forecasts for each
+weekday, from a CatBoost model with a per-component calibration layer. Every
+iteration, its base model, and its verdict are recorded in
+[`docs/iteration-ladder.md`](docs/iteration-ladder.md).
 
 ## Getting started
 
-Prerequisites: Python 3 with `venv`.
+Prerequisites: Python 3.
 
 ```bash
 git clone <repo-url> && cd hipeac-mensa-ml
-
-# main environment: gradient boosting
-python3 -m venv .venv
-.venv/bin/pip install -r src/gradient-boosting/requirements.txt
-
-# optional embeddings environment (google/embeddinggemma-2)
-python3 -m venv .venv-embeddings
-.venv-embeddings/bin/pip install sentence-transformers
 ```
 
-The mensa CSV converter is stdlib-only (system `python3`). The LSF/Stud.IP
-fetchers (`lsf_cli.py`, `studip_cli.py`) need `requests`.
-
-### Running the pipeline
-
-Run from the repo root. `N` is the ladder iteration (integer or named, e.g. `4-v2`).
+Start with the synthetic example. It runs the iteration-1 pipeline end to end
+on synthetic data:
 
 ```bash
-# 0. regenerate canonical mensa JSON from raw CSVs (-e adds embeddings)
-bash src/data-processing/mensa/generate_mensa_json.sh
-
-# 1. canonical JSON -> data/features/gradient-boosting/iterN.csv
-.venv/bin/python src/gradient-boosting/process.py --iteration N
-
-# 2. train -> model dir (model.cbm, run.json, predictions.csv)
-.venv/bin/python src/gradient-boosting/train.py --iteration N
-
-# 3. score (serving path): frozen model + features -> predictions, no retraining
-.venv/bin/python src/gradient-boosting/score.py --iteration N
-
-# 4. report -> metrics.json + per-component breakdown
-.venv/bin/python src/gradient-boosting/report.py --iteration N
-
-# 5. compare iterations -> ladder.csv / ladder.json
-.venv/bin/python src/gradient-boosting/compare.py --iterations 1 2 ...
-
-# 6. figures for analysis and the paper
-.venv/bin/python src/gradient-boosting/viz.py --iteration N
+bash examples/synthetic/run_example.sh
 ```
 
-Steps 4–6 never retrain; they read only `predictions.csv`. Unit tests sit next
-to the code (`test_*.py`, pytest-compatible, e.g.
-`.venv/bin/python src/gradient-boosting/test_gbsemester.py`).
+It needs `catboost`, `pandas`, and `numpy`. The venv setup and dependency
+pins are in [`src/gradient-boosting/README.md`](src/gradient-boosting/README.md#setup).
+To point the script at a specific interpreter, set `PYTHON=.venv/bin/python`.
 
-Walkthrough: [`docs/gradient-boosting-guide.md`](docs/gradient-boosting-guide.md).
-Protocol reference: [`src/gradient-boosting/README.md`](src/gradient-boosting/README.md).
+To run the pipeline on real data, see
+[`src/gradient-boosting/README.md`](src/gradient-boosting/README.md) (usage
+and protocol reference) and the walkthrough in
+[`docs/gradient-boosting-guide.md`](docs/gradient-boosting-guide.md).
 
 ## Data sources
 
@@ -132,21 +84,29 @@ and are fetched locally into the gitignored `data/` directory.
 ## Methodology
 
 - **Prediction unit:** `(location, component, day)`, ISO weekdays (Mon–Fri) only.
-- **Week-ahead contract:** the knowledge cutoff for a target day in ISO week `W`
-  is the Sunday ending week `W−1`. `spotcheck.py` verifies cutoff legality.
-- **Scoring layer:** raw model output lives in `predictions.csv`. Per-component
-  calibration is its own row (`iterN-calibrated`), paired with its base model on
-  identical test rows ([ADR 0002](docs/adr/0002-calibration-as-scoring-layer-row.md)).
-- **Frozen protocol:** hyperparameters come from a config registry
-  (`configs.py`), with overrides recorded in `run.json`.
+- **Week-ahead contract:** a target day's features use only data up to the
+  Sunday ending the preceding ISO week.
 
-Rationale and details: [`docs/gradient-boosting-guide.md`](docs/gradient-boosting-guide.md)
+Details: [`docs/gradient-boosting-guide.md`](docs/gradient-boosting-guide.md)
 and [`src/gradient-boosting/README.md`](src/gradient-boosting/README.md).
 
-## Resources
+## Limitations
 
-- [CatBoost documentation](https://catboost.ai/docs/en/)
+- **Weekdays only.** Predictions cover ISO weekdays (Mon–Fri); Saturday
+  event and bar sales are out of scope
+  ([guide](docs/gradient-boosting-guide.md)).
+- **One location.** The delivered sales files cover Mensa SÜD only
+  ([mensa schema](docs/schemas/mensa.md)).
+- **Retrospective evaluation.** Results are scored on an already-observed
+  held-out window with the week-ahead cutoff applied. This is not live
+  forecasting ([iteration ladder](docs/iteration-ladder.md)).
+- **Cold-start blind spot.** A component's first occurrence has no history,
+  so its lag features are empty ([guide](docs/gradient-boosting-guide.md)).
+- **Not reproducible from this repository alone.** The sales export is private
+  and not redistributed, so the full pipeline cannot be rerun without the
+  operator's export. The synthetic example runs without it.
 
 ## License
+Copyright (C) 2026 Julius Beyer, Torben Dahl and Malte Schumann
 
 Licensed under GPL-3.0.

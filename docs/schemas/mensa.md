@@ -10,10 +10,9 @@ are **the only dataset for training and development** (2023–2026).
 
 ## Access
 
-Not fetchable so far. Historical data (2023–2026) was handed over by mail as four CSV files and is
+No fetcher exists. Historical data (2023–2026) was handed over by mail as four CSV files and is
 committed under `data/raw/mensa-csv/` (raw files that cannot be re-fetched are committed; see
-`docs/architecture.md`). A live sales feed is not yet available; the converter reads the delivered
-CSVs only.
+`docs/architecture.md`). The converter reads the delivered CSVs only.
 
 ## Raw format
 
@@ -132,7 +131,7 @@ duplicate each vector ~80×. Join on `component` in the feature layer.
 
 | Field | Type | Semantics |
 |---|---|---|
-| `schema_version` | string | `vx.x` |
+| `schema_version` | string | `v1` |
 | `model` | object | `id` (`google/embeddinggemma-2`), `revision` (git sha of the HF checkpoint), `task_prefix` (`Classification` → `task: classification \| query: {component}`), `truncate_dim` (256, official MRL truncation, 768-dim native), `normalize` (`"l2"`), `dtype` (`"float32"`) |
 | `library_versions` | object | exact `sentence-transformers` / `transformers` versions used to produce the artifact |
 | `components` | map | `component` → 256-dim L2-normalized vector, floats rounded to 6 decimals |
@@ -175,15 +174,13 @@ duplicate each vector ~80×. Join on `component` in the feature layer.
 ## Version & changelog
 
 - **v0**: raw format documented from the delivered files. Canonical decisions: location fixed to
-  `mensa-sued`; meal rows only (leading `+`). Open at the time: fractional `sold`, price rounding,
-  component name normalization.
+  `mensa-sued`; meal rows only (leading `+`).
 - **v2**: removed price per piece, because the data excludes payments via mensa cards.
 - **v3**: Canonical rebuilt around physical-dish identity. Portion multipliers and a curated alias
   table replace the earlier fuzzy merge, which wrongly merged about 2,700 distinct products (e.g.
   soup `gross`/`klein`, egg counts, `Kartoffelecken`↔`Kartoffeln`, espresso `doppelt`↔`single`).
   `category` replaces the `+` filter, `provenance` is added, and `sold` becomes normalized
-  (klein-equivalent) portions. Revenue stays dropped. The file is much larger than v2 (~73 MB vs
-  ~15 MB pretty-printed) because of `provenance`.
+  (klein-equivalent) portions. Revenue stays dropped.
 - **v3 rev2**: `TK` stripped as a standalone token; `<digit> Stück` / `(N Stück)` count token added;
   three alias entries: `Bratkart.aus Garkart.` → `Bratkartoffeln aus Garkartoffeln` →
   `Bratkartoffeln`; `Kartoffeltaschen gefüllt mit Frischkäse Beilage` as the singular/plural fold of
@@ -192,5 +189,5 @@ duplicate each vector ~80×. Join on `component` in the feature layer.
 - **v3 rev3**: the `menu_context` merge rule changed so a unique non-null label wins over unlabelled
   variants; `Kartoffeln BIG` and similar now inherit `vegan`/`vegetarian` instead of nulling the
   record. Canonical JSON regenerated from the raw CSVs.
-- **Embeddings artifact**: regenerated for the rev2 component set (1,319 → 1,311 components,
-  × 256 dims, join key `component`); sanity check passes.
+- **Embeddings artifact**: regenerated for the v3 rev2 component set (1,311 components,
+  × 256 dims, join key `component`).

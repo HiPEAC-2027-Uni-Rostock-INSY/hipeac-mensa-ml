@@ -1,6 +1,6 @@
 # Stud.IP Course Data
 
-Source: **studip** · Entity: **course** · Status: **not yet documented**
+Source: **studip** · Entity: **course** · Status: **raw collection implemented; no canonical contract yet**
 
 ## Purpose
 
@@ -10,7 +10,7 @@ signal behind the LSF schedule (a timetable course does not mean people
 attend; a Stud.IP registration count is the better proxy).
 
 Join key to the LSF dataset: the Stud.IP `sem_id`
-(`lsf.studip_course_id` ↔ `studip.<course id>`). Other fields TBD.
+(`lsf.studip_course_id` ↔ `studip.<course id>`).
 
 ## Access
 
@@ -25,26 +25,25 @@ file with an `items` list (LSF-CLI compatible); each item's
 
 ## Raw format
 
-TBD.
+The CLI output is the input JSON document with its top-level keys kept and
+each item of `items` extended by one key:
+
+| Key | Type | Semantics |
+|---|---|---|
+| `participants` | int\|null | value of `Aktuelle Anzahl der Teilnehmenden` on the course page (`details["Stud.IP"]`); `null` if the item has no Stud.IP URL, the row is not found, or the request fails |
 
 ## Canonical format
 
-TBD — sketch (fields expected, not fixed):
-
-| Field | Type | Semantics |
-|---|---|---|
-| `schema_version` | string | |
-| `id` | string | `studip.course.<sem_id>` |
-| `studip_course_id` | string | `sem_id` — join key to `lsf.studip_course_id` |
-| `semester` | string | canonical label (`ws-2026`, `ss-2026`) |
-| `participants_count` | int\|null | registered participants |
-| … | | course title, type, Studiengang breakdown of participants — TBD |
-
-Conventions from [`_common.md`](_common.md) apply.
+No canonical contract is defined yet. The join key to the LSF dataset is the
+`sem_id` in the Stud.IP URL (see `studip_course_id` in [`lsf.md`](lsf.md)).
 
 ## Known issues
 
-TBD.
+- The count is read only from the exact markup
+  `<strong>Aktuelle Anzahl der Teilnehmenden</strong></td><td>N</td>`. A page
+  with different markup yields `null`.
+- A failed request (network error or HTTP error status) also yields `null`
+  for that item, and the run continues.
 
 ## Version & changelog
 

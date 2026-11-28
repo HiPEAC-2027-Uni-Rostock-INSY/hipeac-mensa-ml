@@ -4,8 +4,8 @@ Source: **weather** · Entity: **day (per station)** · Status: **implemented (v
 
 ## Purpose
 
-Daily weather observations (and forecasts, later) as exogenous features
-for the prediction — e.g. precipitation influences mensa attendance.
+Daily weather observations as exogenous features for the prediction — e.g.
+precipitation influences mensa attendance.
 
 ## Access
 
@@ -40,7 +40,7 @@ pre-contract shape is a breaking change):
 | `precipitation_mm` | number\|null | explicit unit in field name (see `_common.md`) |
 | `temperature_c` | number\|null | |
 
-Wind and sunshine duration are not yet emitted. Conventions from
+Wind and sunshine duration are not part of v1. Conventions from
 [`_common.md`](_common.md) apply.
 
 ## Known issues
@@ -50,7 +50,7 @@ None known as of v1.
 ## Version & changelog
 
 - **v0**: stub, no canonical contract yet.
-- **v0.1**: fixed an issue where untracked percipation data was marked with "-999.9" instead of null as specified in _common.md
+- **v0.1**: fixed an issue where untracked precipitation data was marked with "-999.9" instead of null as specified in _common.md
 - **v1**: canonical contract compliance (breaking): top-level
   `schema_version` replaces `ver`, `precipation_mm` is renamed to
   `precipitation_mm`, and `location` uses the lowercase slug `warnemuende`.

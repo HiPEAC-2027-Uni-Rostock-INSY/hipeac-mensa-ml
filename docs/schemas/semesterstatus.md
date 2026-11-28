@@ -4,15 +4,15 @@
 `get_semester_status(dateStr)`: given a date in the format specified in
 `_common.md` (`YYYY-MM-DD`), it returns that day's semester status.
 
-Since iteration 4, the academic calendar and the Mecklenburg-Vorpommern
-public holidays are canonicalized into one artifact,
+The academic calendar and the Mecklenburg-Vorpommern public holidays are
+canonicalized into one artifact,
 **`data/canonical/semesterstatus.json` (schema v1)**. The gradient-boosting
 layer joins it by date (`src/gradient-boosting/gbcalendar.py`); it never
 imports the raw module directly.
 
 ## Encoding (raw module)
 
-| Code | Label | Collapsed phase (iteration 4) |
+| Code | Label | Collapsed phase |
 |---|---|---|
 | 0 | Vorlesungszeitraum | `lecture` |
 | 1 | allgemeiner Prüfungszeitraum | `exam` |
@@ -28,9 +28,8 @@ The 7 raw codes collapse into the 4 phases `lecture` / `exam` / `break` /
 `gbcalendar.PHASE_COLLAPSE` / `gbcalendar.PHASE_PRIORITY`. Code 5 is also the
 default for a covered day that matches no interval.
 
-Since iteration 4-v2 (v2-ladder re-attempt of the calendar group, executed
-2026-11-04) the GB layer has a **second consumer** with its own
-**data-driven unification**: `gbsemester.py` resolves the same raw codes
+The GB layer has a **second consumer**, `gbsemester.py`, with its own
+**data-driven unification**: it resolves the same raw codes
 (same priority, same vorlesungsfrei default) and maps them to `teaching`
 (codes 0/1/2 — lecture, exam and Lehramt windows merged; nearly equivalent
 demand effects), `break` (3/5) and `special` (4/6). The map is pinned in
@@ -122,8 +121,8 @@ The raw module covers 2023-01 … 2027-03; the canonical artifact's coverage
 is min interval start / max interval end (extended by the holiday range) —
 the GB layer hard-fails on any target date outside it.
 
-Iteration 4 performs such merging via the 4-phase collapse (see Encoding).
-The semester-duration data lives in the module.
+The 4-phase collapse (see Encoding) is applied by the consumers, not in the
+artifact. The semester-duration data lives in the module.
 
 ## Known issues
 
@@ -164,7 +163,7 @@ statutory holidays per year, 2023–2026).
 
 ### Versions
 - **v0** initial
-- **v1** (iteration 4, decision 2): fixed the empty `pruefungszeit` interval
+- **v1**: fixed the empty `pruefungszeit` interval
   `(20240129, 20240128)` (start > end) to `(20240129, 20240331)`, pattern-
   inferred from the neighbouring years (Monday after lecture end … Mar 31);
   the end date is **not officially verified**. Added the canonical generator

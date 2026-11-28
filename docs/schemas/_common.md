@@ -23,20 +23,22 @@ Canonical semester label:
 - Winter: `ws-<startyear>` → e.g. `ws-2026`
 - Summer: `ss-<year>` → e.g. `ss-2026`
 
-Semester *phases* (lecture period, exam period, break) are derived data
-(separate dataset, later), not part of the semester value.
+Semester *phases* (lecture period, exam period, break) are derived data in a
+separate dataset and are not part of the semester value.
 
 ## Locations
 
 Two location namespaces exist; they are never mixed:
 
 - **Mensa locations** — the prediction targets. Stable lowercase slugs
-  (e.g. `mensa-sued`). Registry (to be filled as sources are known):
+  (e.g. `mensa-sued`). Registry:
 
   | Slug | Name | Notes |
   |---|---|---|
   | `mensa-sued` | Mensa SÜD | only location with historical sales data (2023–2026) |
-  | *tbd* | | other locations, when data sources are known |
+
+  Additional locations are added to this registry when a second location's
+  data exists.
 
 - **University sites/rooms** — where courses happen (LSF/Stud.IP data).
   Canonical room record: building address, room name, and raw address string

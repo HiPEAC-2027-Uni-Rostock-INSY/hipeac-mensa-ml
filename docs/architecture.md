@@ -28,7 +28,8 @@ prices.
 | Gradient boosting | `src/gradient-boosting/` | Feature builds, the training and calibration ladder, scoring, reports |
 
 Each directory under `src/` is a component with its own README, interface
-and validation.
+and validation. Commands and script inventories are documented in the
+component READMEs, not here.
 
 The prediction unit is `(location, component, day)`. Every canonical dataset
 carries these keys or lets them be derived.
@@ -47,7 +48,7 @@ directory. A large change is a cluster of iterations. Results are in
 | 3 | Normalization | Raw → canonical, schema-validated | `data-processing` |
 | 4 | Features | Joins of canonical datasets into feature tables per prediction unit | `gradient-boosting` |
 | 5 | Modeling | Gradient-boosting ladder and calibration | `gradient-boosting` |
-| 6 | Operation | Serving, monitoring, learning loop | planned, no code yet |
+| 6 | Operation | Frozen-model scoring and the ensemble serving layer; monitoring and the learning loop are **(planned)** | `gradient-boosting` |
 
 ## Data flow
 
@@ -63,27 +64,32 @@ Ingestion and normalization:
 Modeling (layers 4–6):
 
 ```
- data/canonical/* ──▶ feature build ──▶ data/features/gradient-boosting/iterN.csv
+ data/canonical/* ──▶ feature build ──▶ data/features/gradient-boosting/<iteration>.csv
                                             │
                                             ▼
-                              ladder training (CatBoost) ──▶ model + predictions
+                              ladder training (CatBoost) ──▶ model + predictions.csv
                                                                     │
                                                                     ▼
                                                      calibration (scoring layer)
                                                                     │
                                                                     ▼
-                                                     serving / monitoring  (planned)
+                                                     serving / monitoring  (monitoring planned)
 ```
 
-- **Feature build** (`features.py`, `gbdata.py`, `process.py`) writes one
-  feature table per iteration. Nothing is shared on disk.
-- **Ladder training** (`train.py` and iteration configs) writes provenance
-  and raw predictions. Comparisons (`compare.py`) and figures (`report.py`,
-  `viz.py`) are derived afterwards and can be regenerated without retraining.
-- **Calibration** (`gbcal.py`) is a property of the scoring layer and is
-  refit for each model.
+- **Feature build** writes one feature table per iteration. Nothing is shared
+  on disk between iterations.
+- **Ladder training** writes a model directory: the model, a provenance
+  record and raw predictions.
+- **`predictions.csv` is the canonical modeling artifact.** Metrics,
+  comparisons and figures are pure functions of it and are regenerated
+  without retraining.
+- **Calibration** is a property of the scoring layer and is refit for each
+  model. It is stored as its own row beside the raw model output.
 
-## Storage
+The commands that run each stage are listed in the
+[gradient-boosting README](../src/gradient-boosting/README.md#usage).
+
+## Storage & state
 
 ```
 src/data-processing/<source>/   # fetcher + normalizer per source
@@ -93,7 +99,8 @@ data/
                                 #   gitignored, except handed-over files
   canonical/<source>/           # normalized, versioned        (gitignored)
   features/gradient-boosting/   # per-iteration feature tables (gitignored)
-  models/gradient-boosting/     # per-iteration models and predictions
+  models/gradient-boosting/     # per-iteration models and predictions (gitignored)
+  results/                      # published result artifacts   (tracked)
 docs/
   schemas/<source>.md           # data contracts
   adr/                          # accepted architecture decisions

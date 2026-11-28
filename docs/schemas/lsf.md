@@ -30,7 +30,8 @@ harvest workflow: [`docs/lsf-api.md`](../lsf-api.md).
 
 ## Raw format
 
-Fetcher: `src/data-processing/lsf/lsf_cli.py` (prototype — to be extended).
+Fetcher: `src/data-processing/lsf/lsf_cli.py` (prototype; `studiengaenge[]`
+is not yet fetched).
 One JSON document per harvest run (envelope: `query`, `total_hits`,
 `returned`, `items[]`); each item = search row + `details` from the detail
 page. Source labels verbatim; no normalization.
@@ -42,7 +43,7 @@ Per course: `publishid`, `title`, `number`, `type`, `semester`,
   `Veranstaltungsnummer`, `Semester`, `Sprache`, `Hyperlink`, `Stud.IP`,
 - `termine[]`: `Tag`, `Zeit`, `Rhythmus`, `Dauer`, `Raum`, `Raum-plan`,
   `Lehrperson`, `Status`, `Bemerkung`, `fällt aus am`, `Max. Teilnehmer/-innen`
-- `studiengaenge[]` *(to be added)*: `Abschluss`,
+- `studiengaenge[]` *(not yet emitted by the fetcher)*: `Abschluss`,
   `Studiengang/Abschluss/Prüfungsversion`,
   `Semester`, `Prüfungsversion`, `Teilnahmeart`, `Fachkennzeichen`,
   `Leistungspunkte`, `Bonuspunkte`, `ECTS`
@@ -160,11 +161,16 @@ Shape (trimmed to one record):
 - **Rhythm value set is unconfirmed.** Known: `woch`, `gerWoch`,
   `ungerWoch`, `"Einzeln"`. Unknown values pass through verbatim and are
   added here when observed.
-- **`fällt aus am` format is unverified** (single date vs. list vs. range).
-  Canonical target: a list of ISO dates; the parsing rule is pinned once a
-  real occurrence is found.
-- **`Einzeln`-Termine:** `Dauer` for single dates (from-to vs. single value)
-  is unverified.
+- **`fällt aus am` format is not pinned.** Observed entries are
+  `DD.MM.YYYY: <optional free text>`, several entries separated by spaces.
+  The free text can state a reason (e.g. `entfällt`, `Raumtausch`) or a new
+  date (`verschoben auf den DD.MM.YYYY`), so the field is not a plain date
+  list. Canonical target: a list of ISO dates; the parsing rule for the
+  free-text entries is pinned once it is decided.
+- **Single-date Termine:** for a non-range rhythm, `Dauer` has the form
+  `am DD.MM.YYYY`, optionally followed by a label (e.g. a holiday name).
+  It is never a from–to range. The mapping of such a value to `date_from` /
+  `date_to` is not pinned.
 - **Room parsing is best effort.** Pattern so far:
   `"<address> - <room>, <address>[, Haus N]"`. Non-matching rooms keep
   `room.raw`; `building`/`room` become `null`.
@@ -181,6 +187,5 @@ Shape (trimmed to one record):
 
 ## Version & changelog
 
-- **v1** (draft): first canonical contract. Raw extension
-  (`studiengaenge`, plus module/dozenten/übung tables for completeness) not
-  yet implemented in the fetcher.
+- **v1** (draft): first canonical contract. Raw `studiengaenge[]` and the
+  module/dozenten/übung tables are not yet emitted by the fetcher.

@@ -147,8 +147,8 @@ different mixes, **match the volume first**: on our own `pred >= 100` slice
 number to put next to a high-volume published figure, not the 1.15×.
 
 Per bucket (floor at the bucket's mean predicted rate; `n` read from
-`predictions.csv` — the MAPE table above carries an `n` column from an earlier
-pass, off by ≤ 6 rows per bucket):
+`predictions.csv`. The `n` column of the MAPE table above differs from these
+counts by up to 6 rows per bucket):
 
 | bucket | n | sMAPE | floor | ratio |
 |---|---|---|---|---|
@@ -205,8 +205,8 @@ constant-forecast for aggregates with structural variance.**
 
 **`MAE`** is primary; the ladder is built on it. **`RMSE`**, **`vw-MAE`**,
 **`rel-MAE`** ride alongside as declared costs (the volume-tail policy governs
-how they are judged). Every step is compared against b1/b2 on identical rows; every
-metric carries its CI95 from the day-block bootstrap.
+how they are judged). Every step is compared against b1/b2 on identical rows;
+every metric carries its CI95 from the day-block bootstrap.
 
 ### External (README headline, papers, vendor conversations)
 
@@ -224,25 +224,14 @@ In this order:
 Never: `MAPE`, `R²`, or any relative number without its granularity, horizon
 and row count.
 
-### Current reference values
+Lift over the baseline usually shrinks as volume grows, while volume-weighted
+error improves. Both are true, and both are reported.
 
-`iter12-ensemble`, calibrated, 21,468 test rows (2026-01-05 … 2026-09-30),
-771 components. Provenance is recorded with the run artifacts.
+### Where the current values live
 
-| metric | all rows | `sold >= 50` | `sold >= 100` |
-|---|---|---|---|
-| n | 21,468 | 5,179 | 3,262 |
-| MAE | 13.68 | 39.90 | 48.35 |
-| WAPE | 0.320 | 0.270 | 0.252 |
-| MAAPE | 0.382 | 0.262 | 0.234 |
-| MASE (vs b1) | 0.665 | 0.799 | 0.819 |
-| median APE | 30.1 % | — | — |
-| sMAPE | 41.0 % | — | — |
-
-Baselines, all rows: b1 `MAE` 20.58, b2 `MAE` 20.26 — 33.5 % / 32.5 % better.
-`sold >= 100`: b1 59.04, b2 54.17 — 18.1 % / 10.7 % better. Lift shrinks with
-volume while volume-weighted error improves; both are true, both are
-reported.
+The values of these metrics for the current model, with their baselines, are
+owned by [`iteration-ladder.md`](iteration-ladder.md). This file defines what
+each metric means and how it may be reported; it does not carry the numbers.
 
 ## Comparability checklist
 

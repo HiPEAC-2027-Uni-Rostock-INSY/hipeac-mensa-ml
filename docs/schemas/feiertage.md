@@ -1,7 +1,7 @@
 # Feiertage
 Gesetzliche Feiertage in Mecklenburg Vorpommern
 
-> **Superseded (iteration 4):** holidays are no longer canonicalized into a
+> **Superseded:** holidays are no longer canonicalized into a
 > standalone `data/canonical/feiertage.json`; the former
 > `src/data-processing/feiertage/feiertage_json.py` and its driver
 > `generate_feiertage_json.sh` were removed. Holidays now live in
@@ -30,5 +30,5 @@ The semesterstatus generator parses and provenance-records them, validates
 ## Version & changelog
 
 - **v1**: initial standalone format, only `date`.
-- **iteration 4**: standalone artifact and generator removed; holidays folded
-  into `data/canonical/semesterstatus.json` v1 (adds `weekday` + `occasion`).
+- **Standalone artifact removed** (folded into `data/canonical/semesterstatus.json`
+  v1, which adds `weekday` + `occasion`).

@@ -67,7 +67,7 @@ from catboost import CatBoostRegressor, Pool
 from compare import day_bootstrap_ci
 from features import get_feature_set
 from gbcal import assert_window_legal, fit_window_factors, window_slice
-from gbdata import REPO_ROOT
+from gbdata import REPO_ROOT, _static_category, load_mensa
 from score import SPLITS, assign_split, load_feature_table
 
 # base iteration whose frozen feature table + model the simulation reuses
@@ -116,11 +116,36 @@ def main() -> None:
     ap.add_argument("--out", default=None,
                     help="output dir (default: "
                          "data/models/gradient-boosting/iter5/form-sweep)")
+    ap.add_argument("--k-grid", default=",".join(map(str, GRID_SHRINKAGE_K)),
+                    help="comma-separated shrinkage K values (default: "
+                         "10,25,50 — the pre-registered grid; K=0 is no "
+                         "shrinkage)")
+    ap.add_argument("--months-grid",
+                    default=",".join(map(str, GRID_WINDOW_MONTHS)),
+                    help="comma-separated window lengths in months "
+                         "(default: 3,6,12)")
+    ap.add_argument("--category", default=None,
+                    help="restrict to components of one menu category "
+                         "(e.g. lunch_component; category as derived by "
+                         "gbdata: the component's modal category)")
+    ap.add_argument("--category-scope", choices=("eval", "all"),
+                    default="eval",
+                    help="eval: only the evaluation rows are restricted, "
+                         "factors are fitted on all components (the "
+                         "production fit); all: fitting windows and the "
+                         "global factor are restricted too")
+    ap.add_argument("--mensa", default=str(REPO_ROOT / "data/canonical/mensa.json"),
+                    help="canonical mensa JSON, used only for --category")
     args = ap.parse_args()
 
     if args.eval_window == "custom" and (args.eval_lo is None
                                          or args.eval_hi is None):
         ap.error("--eval-window custom needs --eval-lo and --eval-hi")
+    k_grid = tuple(int(x) for x in args.k_grid.split(",") if x.strip())
+    months_grid = tuple(int(x) for x in args.months_grid.split(",")
+                        if x.strip())
+    if not k_grid or not months_grid or min(k_grid) < 0:
+        ap.error("--k-grid and --months-grid need non-negative integers")
 
     features_path = (
         Path(args.features) if args.features is not None
@@ -149,6 +174,18 @@ def main() -> None:
     df = load_feature_table(features_path, feature_set["categorical"])
     n_all = int(len(df))
     sim = df[df["date"] < TEST_GUARD]
+    category_components = None
+    if args.category is not None:
+        mensa = load_mensa(Path(args.mensa))
+        category_components = set(
+            mensa.groupby("component")["category"]
+            .agg(_static_category)
+            .loc[lambda c: c == args.category].index
+        )
+        print(f"category:      {args.category} -> "
+              f"{len(category_components)} components (scope {args.category_scope})")
+        if args.category_scope == "all":
+            sim = sim[sim["component"].isin(category_components)]
     n_dropped = n_all - int(len(sim))
     if (sim["cutoff"] >= TEST_GUARD).any():
         raise SystemExit(
@@ -176,6 +213,8 @@ def main() -> None:
         eval_mask = (sim["date"] >= lo) & (sim["date"] <= hi)
         window_desc = f"{lo.date()}..{hi.date()}"
         window_kind = "custom"
+    if args.category is not None and args.category_scope == "eval":
+        eval_mask = eval_mask & sim["component"].isin(category_components)
     if not eval_mask.any():
         raise SystemExit("empty evaluation window")
 
@@ -207,12 +246,12 @@ def main() -> None:
     #     K-independent, so fit once and reuse across the K x cap cells
     raw_fits = {}
     n_invalid_total = 0
-    for months in GRID_WINDOW_MONTHS:
+    for months in months_grid:
         for cutoff in cutoffs:
             w = window_slice(scored, cutoff, months=months)
             assert_window_legal(w, cutoff)  # hard abort, never a warning
             fit = fit_window_factors(
-                w, k=GRID_SHRINKAGE_K[0])  # c_raw/n/global are K-independent
+                w, k=k_grid[0])  # c_raw/n/global are K-independent
             n_invalid_total += fit["n_invalid"]
             per = fit["per_component"]
             names = sorted(per)
@@ -224,7 +263,7 @@ def main() -> None:
                 "n": np.asarray([per[c][1] for c in names],
                                 dtype="float64"),
             }
-    n_fits = len(GRID_WINDOW_MONTHS) * len(cutoffs)
+    n_fits = len(months_grid) * len(cutoffs)
     print(f"guard: window legality asserted for all {n_fits} fits "
           "(gbcal.assert_window_legal)")
     print(f"window fits:   {n_invalid_total} rows excluded across fits "
@@ -233,15 +272,15 @@ def main() -> None:
     # --- per-cell paired deltas ----------------------------------------------
     cells = [
         (months, k, cap)
-        for months in GRID_WINDOW_MONTHS
-        for k in GRID_SHRINKAGE_K
+        for months in months_grid
+        for k in k_grid
         for cap in GRID_FACTOR_CAP
     ]
     deltas = {cell: np.zeros(len(evalf), dtype="float64") for cell in cells}
     factors = {cell: np.ones(len(evalf), dtype="float64") for cell in cells}
     cutoff_arr = evalf["cutoff"].to_numpy()
     comp_arr = evalf["component"].to_numpy()
-    for months in GRID_WINDOW_MONTHS:
+    for months in months_grid:
         for cutoff in cutoffs:
             idx = np.flatnonzero(cutoff_arr == cutoff)
             fit = raw_fits[(months, cutoff)]
@@ -252,7 +291,7 @@ def main() -> None:
             has = ~np.isnan(pos_arr)
             pos_idx = np.where(has, pos_arr, 0).astype(np.int64)
             c_raw, n = fit["c_raw"], fit["n"]
-            for k in GRID_SHRINKAGE_K:
+            for k in k_grid:
                 s = n / (n + k)
                 c_shrunk = s * c_raw + (1.0 - s) * g
                 for cap in GRID_FACTOR_CAP:
@@ -265,7 +304,7 @@ def main() -> None:
                     deltas[cell][idx] = abs_cal - abs_err_raw[idx]
                     factors[cell][idx] = c_row
     print(f"grid:          {len(cells)} cells evaluated "
-          f"({len(GRID_WINDOW_MONTHS)} windows x {len(GRID_SHRINKAGE_K)} K "
+          f"({len(months_grid)} windows x {len(k_grid)} K "
           f"x {len(GRID_FACTOR_CAP)} caps)")
 
     # --- metrics per cell ------------------------------------------------------

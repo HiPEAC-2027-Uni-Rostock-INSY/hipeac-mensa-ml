@@ -7,7 +7,6 @@ GET requests to one servlet: `/qisserver/rds?...`.
 - Pagination: `P_start` (offset), `P_anzahl` (page size, capped at 1000;
   dot variants `P.start`/`P.anzahl` also accepted).
 - Total result count: `<div class="InfoLeiste"> N Treffer`.
-- Semester catalogue (WS 2026/27): 4058 courses = 5 requests à ~1.3 MB.
 
 ## Endpoints
 
@@ -19,6 +18,9 @@ Base: `GET /qisserver/rds?`
 | Search results | `state=wsearchv&search=1&subdir=veranstaltung&choice.veranstaltung.semester=y&veranstaltung.semester=20262&P_start=0&P_anzahl=1000&_form=display` |
 | Course detail | `state=verpublish&status=init&vmfile=no&publishid=<id>&moduleCall=webInfo&publishConfFile=webInfo&publishSubDir=veranstaltung` |
 | Catalog tree (browse by faculty) | `state=wtree&search=1&category=veranstaltung.browse` then `state=wtree&search=1&trex=step&root120262=15011\|<facultyId>&P.vx=kurz` |
+
+The search-results example uses semester `20262`; replace it with the
+semester code you need (see the semester parameter below).
 
 Results: an HTML table
 (`<table summary="Übersicht über alle Veranstaltungen">`); each row links
@@ -35,7 +37,7 @@ is ignored.
 
 | Parameter | Meaning | Values |
 |---|---|---|
-| `veranstaltung.semester` | semester | `YYYY(1=SS\|2=WS)` — e.g. `20262`=WS 2026/27 |
+| `veranstaltung.semester` | semester | `YYYY(1=SS\|2=WS)` — format example: `20262` = WS 2026/27 |
 | `veranstaltung.dtxt` | title (free text) | string |
 | `veranstaltung.veranstnr` | course number | string |
 | `veranstaltung.verartid` | course type | `9`=Vorlesung, `7`=Seminar, `30`=Übung, `35`=Tutorium, `64`=Praktikum (full list: search mask) |
@@ -57,5 +59,5 @@ is ignored.
 2. Extract `publishid` + title per results-table row.
 3. Fetch each detail page (`state=verpublish&publishid=...`) for schedule
    data.
-4. Sequential requests, small delay (≈4000 detail pages per semester). No
-   cookies/tokens; idempotent, cacheable GETs.
+4. Sequential requests, small delay. No cookies/tokens; idempotent,
+   cacheable GETs.
